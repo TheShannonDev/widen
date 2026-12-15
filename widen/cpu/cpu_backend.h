@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace bridge {
+namespace widen {
 
 class GuestMemory;
 
@@ -82,4 +82,4 @@ class CpuBackend {
 // Backend factory. `mem` must outlive the backend.
 std::unique_ptr<CpuBackend> make_dynarmic_backend(GuestMemory& mem);
 
-}  // namespace bridge
+}  // namespace widen

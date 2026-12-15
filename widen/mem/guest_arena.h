@@ -6,7 +6,7 @@
 
 #include "mem/guest_memory.h"
 
-namespace bridge {
+namespace widen {
 
 class GuestArena {
  public:
@@ -21,4 +21,4 @@ class GuestArena {
   uint32_t base_, size_, used_ = 0;
 };
 
-}  // namespace bridge
+}  // namespace widen

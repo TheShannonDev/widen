@@ -14,7 +14,7 @@
 #include "hle/trap_table.h"
 #include "mem/guest_memory.h"
 
-using namespace bridge;
+using namespace widen;
 
 static int failures = 0;
 #define CHECK(c)                                                           \

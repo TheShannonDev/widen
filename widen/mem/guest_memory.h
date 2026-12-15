@@ -8,7 +8,7 @@
 #include <mutex>
 #include <string>
 
-namespace bridge {
+namespace widen {
 
 enum Prot : int { kProtNone = 0, kProtRead = 1, kProtWrite = 2, kProtExec = 4 };
 
@@ -50,4 +50,4 @@ class GuestMemory {
   bool covered_locked(uint32_t addr, uint64_t len) const;
 };
 
-}  // namespace bridge
+}  // namespace widen

@@ -2,7 +2,7 @@
 //   elfinfo <lib.so | app.apk!path/in/apk.so | app.apk!*> [--load]
 // Prints needed libs, exports count and imports. With --load it also maps the library into the guest
 // window WITHOUT running any guest code, binding every import to a trap stub, and reports which
-// imports have no implementation in the bridge yet.
+// imports have no implementation in Widen yet.
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -13,7 +13,7 @@
 #include "hle/tls_shims.h"
 #include "hle/trap_table.h"
 
-using namespace bridge;
+using namespace widen;
 
 // "app.apk!*" selects the main native library: the largest lib/armeabi-v7a/*.so that exports JNI_OnLoad.
 static std::vector<uint8_t> load_bytes(const std::string& spec) {

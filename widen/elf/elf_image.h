@@ -13,7 +13,7 @@
 #include "mem/guest_arena.h"
 #include "mem/guest_memory.h"
 
-namespace bridge {
+namespace widen {
 
 // Static TLS layout, ARM "variant I": the thread pointer addresses an 8-byte TCB, followed by
 // the TLS blocks of all modules. Every thread gets its own copy of the blocks.
@@ -67,4 +67,4 @@ class ElfImage {
   uint32_t tls_module_ = 0;
 };
 
-}  // namespace bridge
+}  // namespace widen

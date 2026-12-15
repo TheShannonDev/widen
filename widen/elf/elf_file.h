@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace bridge {
+namespace widen {
 
 class ElfError : public std::runtime_error {
  public:
@@ -75,4 +75,4 @@ enum : uint32_t {
   R_ARM_TLS_TPOFF32 = 19, R_ARM_IRELATIVE = 160,
 };
 
-}  // namespace bridge
+}  // namespace widen

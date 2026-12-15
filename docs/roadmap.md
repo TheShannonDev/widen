@@ -1,7 +1,7 @@
-# Roadmap
+# Widen roadmap
 
 Goal: run 32-bit ARMv7 Android native libraries on 64-bit-only devices. An arm64 shared library
-(the bridge) with the same name as the original loads the original ARMv7 `.so` as data, maps it like a
+(the Widen runtime) with the same name as the original loads the original ARMv7 `.so` as data, maps it like a
 dynamic linker would, and executes it through a CPU JIT. Every imported system function is a 64-bit shim
 (HLE: high-level emulation); no 32-bit libc is loaded.
 
@@ -14,15 +14,15 @@ Tests use tiny ARM32 libraries written for this project.
 ```
 patched APK (arm64-v8a)
  |- original classes.dex            (runs unchanged)
- |- lib/arm64-v8a/lib<Name>.so      <- the bridge, same name as the original lib
- |- lib/armeabi-v7a/lib<Name>.so    <- original, read as data by the bridge
+ |- lib/arm64-v8a/lib<Name>.so      <- Widen runtime, same name as the original lib
+ |- lib/armeabi-v7a/lib<Name>.so    <- original, read as data by Widen
  '- assets/                         (unchanged)
 ```
-Runtime: `JNI_OnLoad` of the bridge finds the APK, reads the ARMv7 `.so`, maps segments, applies relocations,
+Runtime: `JNI_OnLoad` of the Widen runtime finds the APK, reads the ARMv7 `.so`, maps segments, applies relocations,
 binds imports to trap stubs, runs `init_array`, creates the guest environment and calls the guest `JNI_OnLoad`.
 Native methods registered with the VM are thunks that marshal arguments into the guest.
 
-Repo layout: `bridge/{cpu,elf,mem,hle,gles,jni,entry}`, `patcher/`, `tests/{guest,host}`, `docs/`.
+Repo layout: `widen/{cpu,elf,mem,hle,gles,jni,entry}`, `patcher/`, `tests/{guest,host}`, `docs/`.
 
 ## Key technical points
 - CPU engine behind `CpuBackend`: dynarmic (A32 frontend, 0BSD); Unicorn is a GPLv2 reserve, not used.
@@ -40,7 +40,7 @@ Repo layout: `bridge/{cpu,elf,mem,hle,gles,jni,entry}`, `patcher/`, `tests/{gues
 ## Test strategy
 1. Desktop Linux harness (no Android): loader, relocations, HLE, math, threads.
 2. Android x86_64 (Waydroid or emulator): real Java/JNI/GL integration. The patcher needs a
-   `--target x86_64` mode that adds the x86_64 bridge and removes the original x86 libs.
+   `--target x86_64` mode that adds the x86_64 runtime and removes the original x86 libs.
 3. Real device, at checkpoints only: arm64 JIT smoke test (M0), GPU/texture formats and audio (M3),
    performance and thermals (M4), each new app, and before each release.
 
@@ -54,14 +54,14 @@ Repo layout: `bridge/{cpu,elf,mem,hle,gles,jni,entry}`, `patcher/`, `tests/{gues
 - **M3** GLES bridge, enough fake JNI, first frame; texture-format and audio checks.
 - **M4** Playable first target: input, pause/resume, threads, saves, ads neutralised; measure fps/thermals.
 - **M5** Remaining apps from the same engine; per-app notes in `docs/games.md` (symbol names only).
-- **M6** Release: README, patcher guide, prebuilt bridge, CI without any app, licence.
+- **M6** Release: README, patcher guide, prebuilt runtime, CI without any app, licence.
 
 ## Patcher
 `patcher patch --apk in.apk --out out.apk [--target arm64|x86_64] [--package-suffix .arm64]`
 Python 3 stdlib only; calls external `zipalign` and `apksigner`. Steps: read the APK as a zip, identify the
-game library (exports `JNI_OnLoad` and `Java_*`), add the bridge and stub libs, keep `armeabi-v7a` and assets,
+game library (exports `JNI_OnLoad` and `Java_*`), add the Widen runtime and stub libs, keep `armeabi-v7a` and assets,
 adjust the manifest if needed, align and sign with a local debug key, print a compatibility report
-(imports the bridge does not implement yet).
+(imports Widen does not implement yet).
 
 ## Risks
 1. dynarmic arm64 host backend stability (mitigation: pinned active fork, Unicorn reserve).

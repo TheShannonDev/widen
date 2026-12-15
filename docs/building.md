@@ -27,4 +27,4 @@ The `-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH` is needed so the NDK toolchain fi
     scripts/device_smoke.sh build-arm64-v8a      # real arm64 phone: the arm64 JIT checkpoint
     scripts/device_smoke.sh build-x86_64         # x86_64 emulator / Waydroid
 
-Pushes `test_m0`, `test_m1` and the guest images to `/data/local/tmp/bridge-smoke` and runs them.
+Pushes `test_m0`, `test_m1` and the guest images to `/data/local/tmp/widen-smoke` and runs them.

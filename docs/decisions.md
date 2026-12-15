@@ -3,7 +3,7 @@
 ## D1. CPU engine: dynarmic, Vita3K fork, pinned (2026-12-15)
 - Submodule `third_party/dynarmic` -> `Vita3K/dynarmic` @ `e6fc9c5d` (0BSD, pushed 2026-11, externals vendored).
   `azahar-emu/dynarmic` is the other active fork (last push 2026-09); upstream `merryhime/dynarmic` is gone (404).
-- Everything sits behind `bridge::CpuBackend`; Unicorn (GPLv2) stays as a reserve and is NOT added now,
+- Everything sits behind `widen::CpuBackend`; Unicorn (GPLv2) stays as a reserve and is NOT added now,
   so the repo licence is still free to choose (decide in M6).
 - Status: x86_64 host backend verified (M0 tests). **arm64 host backend NOT verified yet** (needs NDK + phone,
   see STATUS.md). Decision is provisional until that checkpoint passes.
@@ -42,7 +42,7 @@ Maintainer frees disk space and installs boost-devel.
 Repo-local identity stays TheShannonDev (noreply email). No push without explicit confirmation.
 
 ## D8. ELF loader (M1)
-- `ElfFile` parses (no side effects); `ElfImage::load` maps and relocates. Both live in `bridge/elf/`.
+- `ElfFile` parses (no side effects); `ElfImage::load` maps and relocates. Both live in `widen/elf/`.
 - Supported: ET_DYN ARMv7, PT_LOAD, REL (not RELA), DT_HASH or DT_GNU_HASH, DT_INIT/INIT_ARRAY/FINI/FINI_ARRAY,
   relocations NONE, ABS32, REL32, GLOB_DAT, JUMP_SLOT, RELATIVE, TLS_DTPMOD32/DTPOFF32/TPOFF32.
   Rejected with a clear error: RELA, Android packed relocs, RELR, TEXTREL, COPY, IRELATIVE.

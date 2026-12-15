@@ -6,7 +6,7 @@
 
 #include "elf/elf_file.h"
 
-namespace bridge {
+namespace widen {
 
 class ZipArchive {
  public:
@@ -21,4 +21,4 @@ class ZipArchive {
   std::vector<Entry> entries_;
 };
 
-}  // namespace bridge
+}  // namespace widen

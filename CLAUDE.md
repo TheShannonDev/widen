@@ -1,4 +1,4 @@
-# CLAUDE.md
+# CLAUDE.md (Widen)
 
 ## Golden rule
 This public repo contains NOTHING from the game vendor: no APK, no `.so`, no assets,

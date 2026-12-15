@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-namespace bridge {
+namespace widen {
 
 GuestArena::GuestArena(GuestMemory& mem, uint32_t base, uint32_t size)
     : mem_(mem), base_(base), size_(size) {
@@ -18,4 +18,4 @@ uint32_t GuestArena::alloc(uint32_t size, uint32_t align) {
   return static_cast<uint32_t>(start);
 }
 
-}  // namespace bridge
+}  // namespace widen

@@ -1,6 +1,6 @@
 #include "hle/tls_shims.h"
 
-namespace bridge {
+namespace widen {
 
 void register_tls_shims(TrapTable& traps, const TlsRegistry& tls, GuestMemory& mem) {
   // void *__tls_get_addr(tls_index *ti)  with ti = { module id, offset }
@@ -15,4 +15,4 @@ void register_tls_shims(TrapTable& traps, const TlsRegistry& tls, GuestMemory& m
   traps.register_shim("__aeabi_read_tp", [](CpuBackend& c) { c.set_reg(R0, c.thread_pointer()); });
 }
 
-}  // namespace bridge
+}  // namespace widen

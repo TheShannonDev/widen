@@ -7,7 +7,7 @@
 #include "dynarmic/interface/A32/coprocessor.h"
 #include "mem/guest_memory.h"
 
-namespace bridge {
+namespace widen {
 namespace {
 
 using Dynarmic::A32::Exception;
@@ -135,4 +135,4 @@ std::unique_ptr<CpuBackend> make_dynarmic_backend(GuestMemory& mem) {
   return std::make_unique<DynarmicBackend>(mem);
 }
 
-}  // namespace bridge
+}  // namespace widen

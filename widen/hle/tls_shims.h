@@ -3,6 +3,6 @@
 #include "elf/elf_image.h"
 #include "hle/trap_table.h"
 
-namespace bridge {
+namespace widen {
 void register_tls_shims(TrapTable& traps, const TlsRegistry& tls, GuestMemory& mem);
 }

@@ -1,4 +1,4 @@
-add_library(bridge STATIC
+add_library(widen STATIC
   mem/guest_memory.cpp
   hle/trap_table.cpp
   cpu/cpu_backend.cpp
@@ -9,7 +9,7 @@ add_library(bridge STATIC
   elf/apk_zip.cpp
   hle/tls_shims.cpp
 )
-target_include_directories(bridge PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(widen PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 find_package(ZLIB REQUIRED)
-target_link_libraries(bridge PUBLIC dynarmic ZLIB::ZLIB)
-target_compile_options(bridge PRIVATE -Wall -Wextra)
+target_link_libraries(widen PUBLIC dynarmic ZLIB::ZLIB)
+target_compile_options(widen PRIVATE -Wall -Wextra)

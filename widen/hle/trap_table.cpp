@@ -2,7 +2,7 @@
 
 #include <cstdio>
 
-namespace bridge {
+namespace widen {
 
 static constexpr uint32_t kBxLr = 0xE12FFF1E;
 static uint32_t svc_insn(uint32_t imm) { return 0xEF000000u | (imm & 0xFFFFFF); }
@@ -54,11 +54,11 @@ void TrapTable::dispatch(CpuBackend& cpu, uint32_t imm) {
   }
   const Entry& e = entries_[imm - 1];
   if (trace_)
-    std::fprintf(stderr, "[bridge] %s(0x%x, 0x%x, 0x%x, 0x%x)\n", e.name.c_str(),
+    std::fprintf(stderr, "[widen] %s(0x%x, 0x%x, 0x%x, 0x%x)\n", e.name.c_str(),
                  cpu.reg(R0), cpu.reg(R1), cpu.reg(R2), cpu.reg(R3));
   auto it = shims_.find(e.name);
   if (it == shims_.end()) {
-    std::fprintf(stderr, "[bridge] unimplemented import '%s' called (lr=0x%x)\n", e.name.c_str(),
+    std::fprintf(stderr, "[widen] unimplemented import '%s' called (lr=0x%x)\n", e.name.c_str(),
                  cpu.reg(LR));
     cpu.raise_fault("unimplemented import '" + e.name + "'", cpu.reg(LR));
     return;
@@ -66,4 +66,4 @@ void TrapTable::dispatch(CpuBackend& cpu, uint32_t imm) {
   it->second(cpu);
 }
 
-}  // namespace bridge
+}  // namespace widen

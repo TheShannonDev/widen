@@ -5,7 +5,7 @@
 ## Gate: NDK builds + device checkpoint (D6)
 | Item | Result |
 |---|---|
-| NDK r29, `x86_64` build (API 24) | OK: bridge, dynarmic (x64 backend), tests and `elfinfo` compile and link |
+| NDK r29, `x86_64` build (API 24) | OK: widen, dynarmic (x64 backend), tests and `elfinfo` compile and link |
 | NDK r29, `arm64-v8a` build (API 24) | OK: same targets with the dynarmic **arm64** backend compile and link; binaries verified AArch64 |
 | arm64 JIT smoke test on the phone (SM-S942B, Android 17, arm64-v8a): `m0_hello_arm`, `m0_hello_thumb`, `m1_loader` | **PASSED** (all exit 0; `scripts/device_smoke.sh`). The dynarmic arm64 backend runs ARM and Thumb guests, relocations, constructors and TLS correctly |
 | x86_64 on Android (emulator/Waydroid) | not run (an AVD exists but was not started; not requested) |
@@ -16,7 +16,7 @@ more import. The loader was right (it reported the real import list); every func
 loosening the check: the test now prints expected/obtained/difference for set mismatches, the main guest libs pin
 `-mtp=cp15` (identical import set with any compiler), and a new `libm1_softtp.so` (`-mtp=soft`) is checked against its exact
 expected set including `__aeabi_read_tp`, so that shim is exercised for real. Re-run on the device: all pass.
-(The `[bridge] unimplemented import 'unimpl_import'` line in the M0 output is expected: that test triggers it on purpose.)
+(The `[widen] unimplemented import 'unimpl_import'` line in the M0 output is expected: that test triggers it on purpose.)
 
 Still not done: x86_64-on-Android (emulator/Waydroid) run; performance/thermal numbers (M4).
 
@@ -27,8 +27,8 @@ Notes from the gate:
 
 
 ## M1 results
-- `bridge/elf/`: `ElfFile` (parser), `ElfImage` (loader), `TlsRegistry`, `ZipArchive` (APK entry reader, zlib).
-  `bridge/hle/tls_shims`: `__tls_get_addr`, `__aeabi_read_tp`. CP15 TPIDRURO in the dynarmic backend.
+- `widen/elf/`: `ElfFile` (parser), `ElfImage` (loader), `TlsRegistry`, `ZipArchive` (APK entry reader, zlib).
+  `widen/hle/tls_shims`: `__tls_get_addr`, `__aeabi_read_tp`. CP15 TPIDRURO in the dynarmic backend.
 - `ctest` (9/9 pass; 3 are generic, 6 are local-only, see below):
   - `m1_loader` runs our own `libm1.so` (ARM + Thumb + TLS, built twice: SysV hash and GNU hash) and checks: parsing
     (soname, imports, exports, TLS template), failed load names the unresolved strong import, BSS zero + 200 KB BSS

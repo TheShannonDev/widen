@@ -4,7 +4,7 @@
 
 #include "mem/guest_memory.h"
 
-namespace bridge {
+namespace widen {
 
 void CpuBackend::dispatch_svc(uint32_t imm) {
   if (imm == kExitSvc) {
@@ -38,4 +38,4 @@ uint32_t CpuBackend::call(uint32_t addr, std::initializer_list<uint32_t> args, u
   return reg(R0);
 }
 
-}  // namespace bridge
+}  // namespace widen

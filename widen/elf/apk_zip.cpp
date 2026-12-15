@@ -6,7 +6,7 @@
 #include <fstream>
 #include <iterator>
 
-namespace bridge {
+namespace widen {
 namespace {
 uint16_t u16(const std::vector<uint8_t>& d, size_t o) {
   if (o + 2 > d.size()) throw ElfError("zip: truncated");
@@ -86,4 +86,4 @@ std::vector<uint8_t> ZipArchive::read(const std::string& name) const {
   throw ElfError("zip: no entry " + name);
 }
 
-}  // namespace bridge
+}  // namespace widen

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace bridge {
+namespace widen {
 
 // ---------------------------------------------------------------- TLS
 
@@ -175,4 +175,4 @@ void ElfImage::run_fini(CpuBackend& cpu, uint32_t sp) const {
   if (file_.fini) cpu.call(base_ + file_.fini, {}, sp);
 }
 
-}  // namespace bridge
+}  // namespace widen

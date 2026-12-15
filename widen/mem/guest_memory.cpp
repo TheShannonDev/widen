@@ -4,7 +4,7 @@
 
 #include <stdexcept>
 
-namespace bridge {
+namespace widen {
 
 static int to_host_prot(int p) {
   int r = 0;
@@ -110,4 +110,4 @@ bool GuestMemory::read_cstring(uint32_t addr, std::string& out, size_t max_len) 
   return false;
 }
 
-}  // namespace bridge
+}  // namespace widen

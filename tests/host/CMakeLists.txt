@@ -1,5 +1,5 @@
 add_executable(test_m0 test_m0.cpp)
-target_link_libraries(test_m0 PRIVATE bridge)
+target_link_libraries(test_m0 PRIVATE widen)
 add_dependencies(test_m0 guest_libs)
 foreach(mode arm thumb)
   add_test(NAME m0_hello_${mode}
@@ -7,7 +7,7 @@ foreach(mode arm thumb)
 endforeach()
 
 add_executable(test_m1 test_m1.cpp)
-target_link_libraries(test_m1 PRIVATE bridge)
+target_link_libraries(test_m1 PRIVATE widen)
 add_dependencies(test_m1 guest_m1)
 add_test(NAME m1_loader COMMAND test_m1 ${GUEST_DIR}/libm1.so ${GUEST_DIR}/libm1_gnuhash.so ${GUEST_DIR}/libm1_softtp.so)
 

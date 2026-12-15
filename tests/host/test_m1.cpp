@@ -10,7 +10,7 @@
 #include "hle/tls_shims.h"
 #include "hle/trap_table.h"
 
-using namespace bridge;
+using namespace widen;
 
 static int failures = 0;
 #define CHECK(c)                                                                     \

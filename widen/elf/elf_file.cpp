@@ -4,7 +4,7 @@
 
 #include <cstring>
 
-namespace bridge {
+namespace widen {
 namespace {
 
 // Dynamic tags not in <elf.h> on every libc.
@@ -188,4 +188,4 @@ const ElfSym* ElfFile::find_export(const std::string& name) const {
   return nullptr;
 }
 
-}  // namespace bridge
+}  // namespace widen

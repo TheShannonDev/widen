@@ -12,7 +12,7 @@
 #include "cpu/cpu_backend.h"
 #include "mem/guest_memory.h"
 
-namespace bridge {
+namespace widen {
 
 class TrapTable {
  public:
@@ -58,4 +58,4 @@ class TrapTable {
   bool trace_ = false;
 };
 
-}  // namespace bridge
+}  // namespace widen

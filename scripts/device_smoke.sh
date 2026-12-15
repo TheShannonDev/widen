@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the bridge's own tests on a connected Android device (or emulator) via adb.
+# Runs Widen's own tests on a connected Android device (or emulator) via adb.
 # Uses only guest code written for this project (tests/guest); no third-party app is involved.
 #
 #   scripts/device_smoke.sh <android-build-dir> [adb-serial]
@@ -9,7 +9,7 @@ set -u
 BUILD="${1:?usage: device_smoke.sh <android-build-dir> [adb-serial]}"
 ADB=(adb)
 [ -n "${2:-}" ] && ADB=(adb -s "$2")
-DIR=/data/local/tmp/bridge-smoke
+DIR=/data/local/tmp/widen-smoke
 
 if ! "${ADB[@]}" get-state >/dev/null 2>&1; then
   echo "no device: connect one with USB debugging and accept the prompt (adb devices)"; exit 3
