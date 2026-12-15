@@ -5,7 +5,7 @@ find_program(OBJCOPY_BIN NAMES llvm-objcopy objcopy)
 
 set(GUEST_OUT ${CMAKE_CURRENT_BINARY_DIR})
 set(GUEST_COMMON --target=armv7a-linux-gnueabi -mfloat-abi=softfp -mfpu=vfpv3-d16 -O2
-    -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fuse-ld=lld -nostdlib)
+    -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -no-pie -fuse-ld=lld -nostdlib)
 
 # Flat images (ARM and Thumb) for M0: text at 0x10000, imports at fixed stub addresses
 # patched in by the test via the symbol table output (see nm map below).

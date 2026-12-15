@@ -1,8 +1,24 @@
 # STATUS
 
-**Current milestone: M1 (ARMv7 ELF loader): done, waiting for approval.**
-M0 stays open on two environment items (NDK builds + device checkpoint); D6 in `docs/decisions.md` makes the device
-checkpoint a gate before M2.
+**Current state: M1 approved (2026-12-15). Gate before M2 (device checkpoint) is NOT passed: NDK builds OK, device test not run.**
+
+## Gate: NDK builds + device checkpoint (D6)
+| Item | Result |
+|---|---|
+| NDK r29, `x86_64` build (API 24) | OK: bridge, dynarmic (x64 backend), tests and `elfinfo` compile and link |
+| NDK r29, `arm64-v8a` build (API 24) | OK: same targets with the dynarmic **arm64** backend compile and link; binaries verified AArch64 |
+| arm64 JIT smoke test on the phone (M0 guests, ARM + Thumb; plus the M1 loader suite) | **NOT RUN**: `adb devices` lists no device and USB shows none attached |
+| x86_64 on Android (emulator/Waydroid) | not run (an AVD exists but was not started; not requested) |
+
+To run it once the phone is connected (USB debugging on, prompt accepted):
+`scripts/device_smoke.sh <path-to>/build-arm64-v8a` (see `docs/building.md`). It prints per-test exit codes and the failing output.
+Until it passes, the dynarmic arm64 backend remains unverified at runtime (risk #1).
+
+Notes from the gate:
+- The NDK lives in tmpfs scratch space (`/home` still has ~2 GB free), so it disappears on reboot; builds were done there.
+- Fixed: guest test images are now linked `-no-pie` (the NDK clang defaults to PIE, which broke the freestanding guest link).
+- Boost is still not system-installed (`boost-devel` pending); NDK builds also need `-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH`.
+
 
 ## M1 results
 - `bridge/elf/`: `ElfFile` (parser), `ElfImage` (loader), `TlsRegistry`, `ZipArchive` (APK entry reader, zlib).
