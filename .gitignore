@@ -1,0 +1,23 @@
+# Golden rule: nothing from the game vendor goes in this repo.
+*.apk
+*.xapk
+*.apks
+*.obb
+*.dex
+*.pvr
+apk/
+local/
+
+# Binaries: only allowed under third_party/ (and never game libs)
+*.so
+*.so.*
+!third_party/**/*.so
+
+# Build outputs
+build
+build-*/
+out/
+.cache/
+compile_commands.json
+*.o
+*.a
