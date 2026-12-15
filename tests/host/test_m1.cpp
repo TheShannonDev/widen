@@ -5,6 +5,7 @@
 #include <iterator>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "elf/elf_image.h"
 #include "hle/tls_shims.h"
@@ -148,11 +149,49 @@ static void run_suite(const std::string& path) {
 }
 
 int main(int argc, char** argv) {
-  if (argc < 2) return 2;
-  for (int i = 1; i < argc; ++i) run_suite(argv[i]);
+  std::string textrel;
+  std::vector<std::string> libs;
+  for (int i = 1; i < argc; ++i) {
+    std::string a = argv[i];
+    if (a.rfind("--textrel=", 0) == 0) textrel = a.substr(10);
+    else libs.push_back(a);
+  }
+  if (libs.empty()) return 2;
+  for (auto& l : libs) run_suite(l);
+
+  // ---- DT_TEXTREL: relocations that patch the executable segment itself. The loader relocates before the final
+  // page protections, so the library must load, the code pages must carry the relocated addresses and it must run.
+  if (!textrel.empty()) {
+    std::printf("-- %s\n", textrel.c_str());
+    ElfFile parsed(slurp(textrel));
+    CHECK(parsed.has_textrel);
+    CHECK(parsed.imports().empty());
+    GuestMemory mem;
+    mem.map(0x7F000000, 0x100000, kProtRead | kProtWrite);
+    TlsRegistry tls;
+    auto img = ElfImage::load(mem, tls, ElfFile(slurp(textrel)),
+        [](const std::string&, const ElfSym&) -> std::optional<uint32_t> { return std::nullopt; });
+    TrapTable traps(mem);  // also provides the return-to-host stub that cpu->call() returns into
+    auto cpu = make_dynarmic_backend(mem);
+    traps.attach(*cpu);
+    const uint32_t sp = 0x7F100000;
+    auto call_abs = img->find_symbol("call_abs"), counter = img->find_symbol("g_counter");
+    CHECK(call_abs && counter);
+    if (call_abs && counter) {
+      // The first relocated literal in the code points at g_counter: find it by scanning the code page.
+      bool found = false;
+      for (uint32_t a = *call_abs & ~1u; a < (*call_abs & ~1u) + 64; a += 4) {
+        uint32_t v = 0; mem.read(a, &v, 4);
+        if (v == *counter) found = true;
+      }
+      CHECK(found);
+      CHECK(cpu->call(*call_abs, {}, sp) == 11);  // fp() -> bump -> 1; 1 * 10 + g_counter(1)
+      CHECK(cpu->call(*call_abs, {}, sp) == 22);
+    }
+  }
 
   // ---- malformed / unsupported inputs are rejected with clear errors
-  auto good = slurp(argv[1]);
+  auto good = slurp(libs[0]);
   auto bad = good;
   bad.resize(100);
   CHECK(load_fails_with(bad, "outside the file") || load_fails_with(bad, "ELF"));

@@ -45,7 +45,9 @@ Repo-local identity stays TheShannonDev (noreply email). No push without explici
 - `ElfFile` parses (no side effects); `ElfImage::load` maps and relocates. Both live in `widen/elf/`.
 - Supported: ET_DYN ARMv7, PT_LOAD, REL (not RELA), DT_HASH or DT_GNU_HASH, DT_INIT/INIT_ARRAY/FINI/FINI_ARRAY,
   relocations NONE, ABS32, REL32, GLOB_DAT, JUMP_SLOT, RELATIVE, TLS_DTPMOD32/DTPOFF32/TPOFF32.
-  Rejected with a clear error: RELA, Android packed relocs, RELR, TEXTREL, COPY, IRELATIVE.
+  Rejected with a clear error: RELA, Android packed relocs, RELR, COPY, IRELATIVE.
+  DT_TEXTREL is supported: the whole span is mapped RW, relocated, and only then given its final protections, so
+  relocations that patch code pages need no special case (7 of the 15 local APKs have it; test `libm1_textrel.so`).
 - Symbol binding: a symbol the library itself defines wins (like DT_SYMBOLIC); otherwise the `SymbolResolver`
   decides. A weak import the resolver cannot provide becomes 0; a strong one fails the load, naming it.
   Data imports (e.g. `__stack_chk_guard`, `__sF`, `_ctype_`) are provided by the resolver as guest addresses; function
@@ -64,3 +66,20 @@ Repo-local identity stays TheShannonDev (noreply email). No push without explici
 `tools/elfinfo app.apk!* --load` maps the main native library without executing guest code and lists imports with no shim.
 `tests/host/CMakeLists.txt` registers one `m1_local_*` test per APK found in `apk/` (git-ignored); CI has no `apk/`, so none run there.
 Repo files never name a vendor or app; per-app results stay in `local/` (git-ignored).
+
+## D10. scan_insns (instruction-family scanner)
+`tools/scan_insns <lib.so|app.apk> [--json] [--names]` counts instructions per family (BASE, VFP, NEON, ATOMIC, COPROCESSOR,
+SVC_DIRECT, ARMV8_CRYPTO, ARMV8_CRC, ARMV8_OTHER, DIV, BARRIER, UNDECODABLE) and lists what the pinned dynarmic fork cannot
+translate. JSON schema 1 is meant to feed the patcher's compatibility report.
+- It uses dynarmic's own decoders and `A32::TranslateSingleInstruction`. "Not covered" means the translator would fall back to the
+  interpreter or raise Undefined/Unpredictable/DecodeError (reason is reported; dynarmic `ASSERT` aborts are caught per instruction
+  as `translator-assertion`).
+- Function bounds: `.ARM.exidx` plus dynsym FUNC symbols; code ends at `.text` end (section headers) or at `.ARM.exidx`.
+  ARM/Thumb mode: the symbol's Thumb bit when present, else the mode with the lower share of suspicious instructions (undecodable,
+  SVC, coprocessor, not covered); ambiguous functions take the mode of the nearest unambiguous neighbour. Against functions whose
+  symbol gives the truth the heuristic agrees 97-99 percent of the time (`--names` prints the agreement).
+- Known noise: literal pools are skipped (ARM/Thumb LDR literal targets) but TBB/TBH jump tables and embedded data are not, so
+  "unpredictable/undefined" and SVC counts are upper bounds. Treat families and coverage as a screening tool, not a verdict.
+- Findings about the fork: it implements AES, SHA256 and ARM-mode CRC32; it does NOT cover SHA1, VMULL.P64 or Thumb-mode CRC32.
+  Encodings for those were derived by assembling with clang and are verified by `tests/guest/scan_samples.s` + `check_scan_insns.py`.
+- Widen supports only CP15 TPIDRURW/TPIDRURO (c13,c0,{2,3}) among coprocessor accesses; the report flags the rest.

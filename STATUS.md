@@ -1,5 +1,14 @@
 # STATUS
 
+## Since the gate (before M2)
+- Backend: dynarmic page-table fast path, global exclusive monitor (`atomic_ref` exclusive stores).
+- `tools/scan_insns` added (D10) with a self-test; run on the 15 local APKs, results in `local/scan/` (git-ignored).
+  Main findings: no direct-SVC/coprocessor use beyond decoding noise; dynarmic gaps are SHA1, VMULL.P64, Thumb CRC32, which
+  appear only as probable data-in-code. Four games ship only `lib/armeabi` (ARMv5/6) code; one has no native libs.
+- Loader: DT_TEXTREL now supported (7 of 15 local APKs need it); `m1_loader` covers it with our own guest lib.
+- `ctest`: 19/19 on desktop (9 generic + 10 local-only `m1_local_*`, one per APK in `apk/`; `elfinfo app.apk!*` now falls back to
+  `lib/armeabi` and to libraries without `JNI_OnLoad`).
+
 **Current state: M1 approved (2026-12-15). Gate before M2 (device checkpoint): PASSED on the device, waiting for the maintainer's approval before M2.**
 
 ## Gate: NDK builds + device checkpoint (D6)

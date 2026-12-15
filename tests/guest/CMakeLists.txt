@@ -64,7 +64,17 @@ add_custom_command(
           ${GUEST_OUT}/m1_core.o ${GUEST_OUT}/m1_thumb.o ${GUEST_OUT}/m1_tls_soft.o -o ${M1_SO_SOFT}
   DEPENDS ${M1_SO}
   VERBATIM)
-add_custom_target(guest_m1 ALL DEPENDS ${M1_SO} ${M1_SO_GNU} ${M1_SO_SOFT})
+# Text relocations (DT_TEXTREL): non-PIC code with absolute literal pools, -z notext. The loader must apply them.
+set(M1_SO_TEXTREL ${GUEST_OUT}/libm1_textrel.so)
+add_custom_command(
+  OUTPUT ${M1_SO_TEXTREL}
+  COMMAND ${CLANG} --target=armv7a-linux-gnueabi -O2 -fno-pic -ffreestanding -marm -mno-movt
+          -c ${M1_SRC}/textrel.c -o ${GUEST_OUT}/m1_textrel.o
+  COMMAND ${CLANG} --target=armv7a-linux-gnueabi -fuse-ld=lld -nostdlib -shared -Wl,-z,notext
+          -Wl,--hash-style=sysv -Wl,--build-id=none ${GUEST_OUT}/m1_textrel.o -o ${M1_SO_TEXTREL}
+  DEPENDS ${M1_SRC}/textrel.c
+  VERBATIM)
+add_custom_target(guest_m1 ALL DEPENDS ${M1_SO} ${M1_SO_GNU} ${M1_SO_SOFT} ${M1_SO_TEXTREL})
 
 # ---- scan_insns self-test library: one instruction of each family, ARM and Thumb --------------
 set(SCAN_SO ${GUEST_OUT}/libscan_samples.so)

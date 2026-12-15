@@ -15,22 +15,26 @@
 
 using namespace widen;
 
-// "app.apk!*" selects the main native library: the largest lib/armeabi-v7a/*.so that exports JNI_OnLoad.
+// "app.apk!*" selects the main native library (see the ranking below).
 static std::vector<uint8_t> load_bytes(const std::string& spec) {
   auto bang = spec.find('!');
   if (bang != std::string::npos) {
     ZipArchive zip(spec.substr(0, bang));
     std::string entry = spec.substr(bang + 1);
     if (entry != "*") return zip.read(entry);
+    // Preference: libraries exporting JNI_OnLoad, then any; lib/armeabi-v7a before lib/armeabi; largest wins.
     std::vector<uint8_t> best;
+    int best_rank = -1;
     for (auto& n : zip.names()) {
-      if (n.rfind("lib/armeabi-v7a/", 0) != 0 || n.size() < 4 || n.compare(n.size() - 3, 3, ".so") != 0) continue;
+      bool v7 = n.rfind("lib/armeabi-v7a/", 0) == 0, v5 = n.rfind("lib/armeabi/", 0) == 0;
+      if ((!v7 && !v5) || n.size() < 4 || n.compare(n.size() - 3, 3, ".so") != 0) continue;
       auto bytes = zip.read(n);
       try {
-        if (ElfFile(bytes).find_export("JNI_OnLoad") && bytes.size() > best.size()) best = std::move(bytes);
+        int rank = (ElfFile(bytes).find_export("JNI_OnLoad") ? 2 : 0) + (v7 ? 1 : 0);
+        if (rank > best_rank || (rank == best_rank && bytes.size() > best.size())) { best_rank = rank; best = std::move(bytes); }
       } catch (const ElfError&) {}
     }
-    if (best.empty()) throw ElfError("no armeabi-v7a library exporting JNI_OnLoad in the APK");
+    if (best.empty()) throw ElfError("no native library for ARM in the APK");
     return best;
   }
   std::ifstream f(spec, std::ios::binary);
