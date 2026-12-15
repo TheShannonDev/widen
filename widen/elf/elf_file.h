@@ -51,6 +51,9 @@ class ElfFile {
   std::vector<ElfReloc> relocs;         // DT_REL followed by DT_JMPREL
   std::vector<ElfSegment> segments;     // PT_LOAD, in file order
   ElfTls tls;
+  bool has_textrel = false;                  // DT_TEXTREL present: the loader refuses such libraries
+  uint32_t text_end = 0;                     // end vaddr of .text from section headers (0 = unknown)
+  uint32_t exidx_vaddr = 0, exidx_size = 0;  // PT_ARM_EXIDX (C++ unwind index), 0 = none
   uint32_t init = 0, fini = 0;          // DT_INIT / DT_FINI (vaddr, 0 = none)
   uint32_t init_array = 0, init_array_sz = 0, fini_array = 0, fini_array_sz = 0;
   uint32_t min_vaddr = 0, max_vaddr = 0;  // page-aligned span of all PT_LOAD

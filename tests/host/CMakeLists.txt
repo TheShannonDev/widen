@@ -19,3 +19,10 @@ foreach(apk ${LOCAL_APKS})
   add_test(NAME m1_local_${apk_name} COMMAND elfinfo "${apk}!*" --load)
   set_tests_properties(m1_local_${apk_name} PROPERTIES PASS_REGULAR_EXPRESSION "loaded at 0x")
 endforeach()
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  add_test(NAME scan_insns_selftest
+           COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/tools/check_scan_insns.py
+                   $<TARGET_FILE:scan_insns> ${GUEST_DIR}/libscan_samples.so)
+endif()

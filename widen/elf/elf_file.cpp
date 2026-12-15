@@ -58,6 +58,9 @@ void ElfFile::parse() {
       dyn_off = p.p_offset;
       dyn_sz = p.p_filesz;
       entry_dynamic = p.p_vaddr;
+    } else if (p.p_type == 0x70000001 /* PT_ARM_EXIDX */) {
+      exidx_vaddr = p.p_vaddr;
+      exidx_size = p.p_filesz;
     } else if (p.p_type == PT_TLS) {
       tls = {true, p.p_vaddr, p.p_filesz, p.p_memsz, p.p_align ? p.p_align : 1};
     }
@@ -66,6 +69,22 @@ void ElfFile::parse() {
   min_vaddr = static_cast<uint32_t>(lo);
   max_vaddr = static_cast<uint32_t>(hi);
   if (!dyn_sz) throw ElfError("no PT_DYNAMIC");
+
+  // Optional: section headers (may be stripped). Only used to find where code ends inside the
+  // executable segment, which also holds .ARM.extab / .rodata.
+  if (eh->e_shoff && eh->e_shentsize == sizeof(Elf32_Shdr) && eh->e_shnum && eh->e_shstrndx < eh->e_shnum &&
+      eh->e_shoff + uint64_t(eh->e_shnum) * sizeof(Elf32_Shdr) <= data_.size()) {
+    auto* sh = reinterpret_cast<const Elf32_Shdr*>(data_.data() + eh->e_shoff);
+    const Elf32_Shdr& strsec = sh[eh->e_shstrndx];
+    if (strsec.sh_offset + uint64_t(strsec.sh_size) <= data_.size()) {
+      const char* names = reinterpret_cast<const char*>(data_.data() + strsec.sh_offset);
+      for (int i = 0; i < eh->e_shnum; ++i) {
+        if (sh[i].sh_name >= strsec.sh_size) continue;
+        if (std::strncmp(names + sh[i].sh_name, ".text", strsec.sh_size - sh[i].sh_name) == 0 && sh[i].sh_type == SHT_PROGBITS)
+          text_end = sh[i].sh_addr + sh[i].sh_size;
+      }
+    }
+  }
 
   uint32_t symtab = 0, strtab = 0, strsz = 0, hash = 0, gnu_hash = 0;
   uint32_t rel = 0, relsz = 0, jmprel = 0, pltrelsz = 0, pltrel = DT_REL;
@@ -97,7 +116,7 @@ void ElfFile::parse() {
       case DT_ANDROID_REL_: case DT_ANDROID_RELA_:
         throw ElfError("Android packed relocations are not supported yet");
       case DT_RELR_: throw ElfError("DT_RELR relocations are not supported yet");
-      case DT_TEXTREL: throw ElfError("DT_TEXTREL is not supported");
+      case DT_TEXTREL: has_textrel = true; break;
       default: break;
     }
   }

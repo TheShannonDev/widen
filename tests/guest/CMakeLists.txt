@@ -65,3 +65,15 @@ add_custom_command(
   DEPENDS ${M1_SO}
   VERBATIM)
 add_custom_target(guest_m1 ALL DEPENDS ${M1_SO} ${M1_SO_GNU} ${M1_SO_SOFT})
+
+# ---- scan_insns self-test library: one instruction of each family, ARM and Thumb --------------
+set(SCAN_SO ${GUEST_OUT}/libscan_samples.so)
+add_custom_command(
+  OUTPUT ${SCAN_SO}
+  COMMAND ${CLANG} --target=armv8a-linux-gnueabihf -march=armv8-a+crypto+crc -c
+          ${CMAKE_CURRENT_SOURCE_DIR}/scan_samples.s -o ${GUEST_OUT}/scan_samples.o
+  COMMAND ${CLANG} --target=armv8a-linux-gnueabihf -fuse-ld=lld -nostdlib -shared -Wl,--hash-style=sysv
+          ${GUEST_OUT}/scan_samples.o -o ${SCAN_SO}
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scan_samples.s
+  VERBATIM)
+add_custom_target(guest_scan ALL DEPENDS ${SCAN_SO})

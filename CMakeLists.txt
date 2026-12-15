@@ -26,3 +26,9 @@ endif()
 
 add_executable(elfinfo tools/elfinfo.cpp)
 target_link_libraries(elfinfo PRIVATE widen)
+
+# Static instruction-family census; links dynarmic's internal frontend headers on purpose.
+add_executable(scan_insns tools/scan_insns.cpp)
+target_link_libraries(scan_insns PRIVATE widen)
+target_include_directories(scan_insns PRIVATE third_party/dynarmic/src third_party/dynarmic/externals/mcl/include
+                           third_party/dynarmic/externals/fmt/include ${Boost_INCLUDE_DIRS})

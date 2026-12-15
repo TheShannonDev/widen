@@ -40,6 +40,7 @@ std::unique_ptr<ElfImage> ElfImage::load(GuestMemory& mem, TlsRegistry& tls, Elf
                                          const SymbolResolver& resolve, const LoadOptions& opts) {
   std::unique_ptr<ElfImage> img(new ElfImage(mem, std::move(file)));
   const ElfFile& f = img->file_;
+  if (f.has_textrel) throw ElfError("DT_TEXTREL (text relocations) is not supported");
 
   const uint32_t span = f.max_vaddr - f.min_vaddr;
   uint32_t base = mem.find_free(span, opts.hint_base);
