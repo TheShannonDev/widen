@@ -6,7 +6,10 @@
   Main findings: no direct-SVC/coprocessor use beyond decoding noise; dynarmic gaps are SHA1, VMULL.P64, Thumb CRC32, which
   appear only as probable data-in-code. Four games ship only `lib/armeabi` (ARMv5/6) code; one has no native libs.
 - Loader: DT_TEXTREL now supported (7 of 15 local APKs need it); `m1_loader` covers it with our own guest lib.
-- `ctest`: 19/19 on desktop (9 generic + 10 local-only `m1_local_*`, one per APK in `apk/`; `elfinfo app.apk!*` now falls back to
+- Retarget (`--target-sdk`): `widen/apk/` library + `tools/widen_retarget` (D11). Unit test `apk_axml` (generated manifests, both string
+  pool encodings, three cases, truncation, ZIP alignment). Also run on all 15 local APKs: `aapt2` reads the result as target 34,
+  `apksigner verify` and `zipalign -c -P 16 4` pass. No GUI exists yet; the app switch is noted in `docs/roadmap.md`.
+- `ctest`: 20/20 (now incl. `apk_axml`); before that 19/19 on desktop (9 generic + 10 local-only `m1_local_*`, one per APK in `apk/`; `elfinfo app.apk!*` now falls back to
   `lib/armeabi` and to libraries without `JNI_OnLoad`).
 
 **Current state: M1 approved (2026-12-15). Gate before M2 (device checkpoint): PASSED on the device, waiting for the maintainer's approval before M2.**

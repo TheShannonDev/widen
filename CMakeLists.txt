@@ -28,6 +28,10 @@ add_executable(elfinfo tools/elfinfo.cpp)
 target_link_libraries(elfinfo PRIVATE widen)
 
 # Static instruction-family census; links dynarmic's internal frontend headers on purpose.
+find_package(ZLIB REQUIRED)
+add_executable(widen_retarget tools/widen_retarget.cpp)
+target_link_libraries(widen_retarget PRIVATE widen_apk ZLIB::ZLIB)
+
 add_executable(scan_insns tools/scan_insns.cpp)
 target_link_libraries(scan_insns PRIVATE widen)
 target_include_directories(scan_insns PRIVATE third_party/dynarmic/src third_party/dynarmic/externals/mcl/include

@@ -80,3 +80,8 @@ Nothing in the engine is app-specific. Possible phases: generic patcher with com
 XAPK/APKS support; an on-device patcher app; wider HLE coverage (OpenSL ES, EGL, zlib, libc++_shared,
 sockets, more JNI). Limits: works best with self-contained apps; apps depending on Play Services, licence
 checks or signature checks may break because the patched APK has a different signature.
+
+## Phone app phase (not started; no GUI exists yet)
+- Patcher screen option: one switch "Atualizar nível de API (targetSdk)" (English UI string: "Update API level (targetSdk)")
+  with a numeric field, default 34. It calls the `widen_apk` library (`widen/apk/`, no desktop dependencies) through JNI,
+  then signs with the on-device key. Nothing else about targetSdk is exposed in the first version.

@@ -83,3 +83,28 @@ translate. JSON schema 1 is meant to feed the patcher's compatibility report.
 - Findings about the fork: it implements AES, SHA256 and ARM-mode CRC32; it does NOT cover SHA1, VMULL.P64 or Thumb-mode CRC32.
   Encodings for those were derived by assembling with clang and are verified by `tests/guest/scan_samples.s` + `check_scan_insns.py`.
 - Widen supports only CP15 TPIDRURW/TPIDRURO (c13,c0,{2,3}) among coprocessor accesses; the report flags the rest.
+
+## D11. Retarget (targetSdkVersion) and re-signing
+- `--target-sdk N` (default 34) edits only `android:targetSdkVersion` in the binary `AndroidManifest.xml`, without apktool.
+  Logic lives in `widen/apk/` (`widen_apk` library: C++ standard library only, no zlib, no filesystem or process code, so an
+  Android app can reuse it through JNI). `tools/widen_retarget` is the desktop front end: edit manifest, rewrite and align the ZIP
+  (zipalign semantics done in `widen_apk`: stored entries 4-byte aligned, stored `.so` 16 KiB aligned like `zipalign -P 16`),
+  then sign through the SDK `apksigner` (which is apksig) with a local debug key (`~/.widen/debug.keystore`, created with
+  `keytool`). The result is printed as JSON (`retarget.old_target_sdk`, `new_target_sdk`, ...) for the compatibility report.
+  The Python patcher of D4 will call this tool until it has its own binding; it does not exist yet.
+- The edit is in place when the attribute exists (same file size). If `<uses-sdk>` lacks the attribute it is inserted at its
+  resource-id position (the string pool grows; string indices after the resource-mapped prefix shift and every reference is
+  rewritten). If there is no `<uses-sdk>` one is created as the first child of `<manifest>`. Styled strings in the manifest are
+  refused. Checked against `aapt2`-built manifests and every local APK (`aapt2 dump badging`, `apksigner verify`, `zipalign -c`).
+- **Re-signing breaks updating over the original app.** The patched APK is signed with a different key (and usually a different
+  package name, see the patcher plan), so Android refuses to install it over the original: the user must uninstall first, which
+  deletes the app's data. Back up saves before patching. Apps that check their own signature, or rely on Play licensing or
+  Play Services sign-in, may stop working.
+- **Raising targetSdkVersion changes runtime behaviour**, because Android gates compatibility shims on it. Expect differences in
+  storage (scoped storage: no raw access to `/sdcard`, files under the app's own directories still work), runtime permissions
+  (must be requested at run time; old apps never ask), background execution and services, cleartext HTTP (blocked by default
+  from targetSdk 28), implicit-intent and exported-component rules (from 31), and notification permission (33). A game that
+  worked at its old target can therefore fail only because of the retarget; the compatibility list notes when `--target-sdk`
+  was needed. The default of 34 is the lowest value current Android versions accept without the low-target-SDK block; use the
+  lowest value that installs if a game misbehaves.
+- Quick test path without retargeting: `adb install --bypass-low-target-sdk-block app.apk` (see `docs/building.md`).

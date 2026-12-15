@@ -28,3 +28,18 @@ The `-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH` is needed so the NDK toolchain fi
     scripts/device_smoke.sh build-x86_64         # x86_64 emulator / Waydroid
 
 Pushes `test_m0`, `test_m1` and the guest images to `/data/local/tmp/widen-smoke` and runs them.
+
+## Retarget an APK (targetSdkVersion)
+Android 14 and newer refuse to install apps that target an old API level. Raise it in a copy of your APK:
+
+    build/widen_retarget in.apk out.apk --target-sdk 34      # default 34; aligns and signs with a local debug key
+    # needs apksigner (Android SDK build-tools, found via ANDROID_HOME or PATH) and keytool (a JDK)
+
+The JSON on stdout (also `--report file.json`) records the old and the new value. The patched APK has a different signature,
+so uninstall the original first (this deletes its data); see `docs/decisions.md` D11 for the behaviour changes to expect.
+
+Shortcut for quick tests, without touching the APK (needs a device with developer options, Android 14+):
+
+    adb install --bypass-low-target-sdk-block app.apk
+
+This skips the install block only; it does not make an arm64-only device run 32-bit code, and it is for testing, not for users.
