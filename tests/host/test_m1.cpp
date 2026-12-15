@@ -21,6 +21,21 @@ static int failures = 0;
     }                                                                                \
   } while (0)
 
+static std::string join(const std::set<std::string>& v) {
+  std::string r;
+  for (auto& x : v) r += (r.empty() ? "" : ", ") + x;
+  return "{" + r + "}";
+}
+
+// Exact set comparison; on mismatch prints expected, obtained and the difference.
+static void check_set(const char* what, const std::set<std::string>& expected, const std::set<std::string>& got) {
+  if (expected == got) return;
+  std::fprintf(stderr, "CHECK failed: %s\n  expected: %s\n  obtained: %s\n", what, join(expected).c_str(), join(got).c_str());
+  for (auto& x : got) if (!expected.count(x)) std::fprintf(stderr, "  unexpected extra: %s\n", x.c_str());
+  for (auto& x : expected) if (!got.count(x)) std::fprintf(stderr, "  missing: %s\n", x.c_str());
+  ++failures;
+}
+
 static std::vector<uint8_t> slurp(const std::string& p) {
   std::ifstream f(p, std::ios::binary);
   return {std::istreambuf_iterator<char>(f), {}};
@@ -57,7 +72,10 @@ static void run_suite(const std::string& path) {
   CHECK(parsed.needed.empty());
   std::set<std::string> imps;
   for (auto& s : parsed.imports()) imps.insert(s.name);
-  CHECK((imps == std::set<std::string>{"imp_add", "imp_data", "weak_missing", "__tls_get_addr"}));
+  // The "softtp" flavour reads the thread pointer through __aeabi_read_tp; the others use mrc p15.
+  std::set<std::string> expected_imports{"imp_add", "imp_data", "weak_missing", "__tls_get_addr"};
+  if (path.find("softtp") != std::string::npos) expected_imports.insert("__aeabi_read_tp");
+  check_set("imports of the guest library", expected_imports, imps);
   CHECK(parsed.find_export("call_add") && parsed.find_export("counter"));
   CHECK(parsed.tls.present && parsed.tls.memsz >= 0x18 && parsed.tls.filesz == 8);
 
@@ -126,6 +144,7 @@ static void run_suite(const std::string& path) {
 
   img->run_fini(*cpu, sp);  // no destructors in this lib: must be a no-op
   CHECK(traps.unimplemented().empty());
+  if (path.find("softtp") != std::string::npos) CHECK(traps.has_shim("__aeabi_read_tp") && parsed.find_export("get_tls_ie"));
 }
 
 int main(int argc, char** argv) {

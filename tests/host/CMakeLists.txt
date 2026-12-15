@@ -9,7 +9,7 @@ endforeach()
 add_executable(test_m1 test_m1.cpp)
 target_link_libraries(test_m1 PRIVATE bridge)
 add_dependencies(test_m1 guest_m1)
-add_test(NAME m1_loader COMMAND test_m1 ${GUEST_DIR}/libm1.so ${GUEST_DIR}/libm1_gnuhash.so)
+add_test(NAME m1_loader COMMAND test_m1 ${GUEST_DIR}/libm1.so ${GUEST_DIR}/libm1_gnuhash.so ${GUEST_DIR}/libm1_softtp.so)
 
 # Local-only checks against APKs the developer put in apk/ (git-ignored). Never registered in CI,
 # where the directory does not exist. Loads each game's main library without running any guest code.

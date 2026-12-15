@@ -18,7 +18,7 @@ echo "device: $("${ADB[@]}" shell getprop ro.product.model | tr -d '\r') abi=$("
 
 "${ADB[@]}" shell "rm -rf $DIR && mkdir -p $DIR" || exit 1
 for f in tests/host/test_m0 tests/host/test_m1 tests/guest/hello_arm.elf tests/guest/hello_thumb.elf \
-         tests/guest/libm1.so tests/guest/libm1_gnuhash.so; do
+         tests/guest/libm1.so tests/guest/libm1_gnuhash.so tests/guest/libm1_softtp.so; do
   "${ADB[@]}" push -q "$BUILD/$f" "$DIR/" || { echo "missing $BUILD/$f"; exit 1; }
 done
 "${ADB[@]}" shell "chmod +x $DIR/test_m0 $DIR/test_m1"
@@ -33,6 +33,6 @@ run() {  # run <label> <command...>
 }
 run m0_hello_arm   ./test_m0 hello_arm.elf
 run m0_hello_thumb ./test_m0 hello_thumb.elf
-run m1_loader      ./test_m1 libm1.so libm1_gnuhash.so
+run m1_loader      ./test_m1 libm1.so libm1_gnuhash.so libm1_softtp.so
 [ $rc = 0 ] && echo "ALL PASSED" || echo "FAILURES (see above)"
 exit $rc

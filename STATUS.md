@@ -1,18 +1,24 @@
 # STATUS
 
-**Current state: M1 approved (2026-12-15). Gate before M2 (device checkpoint) is NOT passed: NDK builds OK, device test not run.**
+**Current state: M1 approved (2026-12-15). Gate before M2 (device checkpoint): PASSED on the device, waiting for the maintainer's approval before M2.**
 
 ## Gate: NDK builds + device checkpoint (D6)
 | Item | Result |
 |---|---|
 | NDK r29, `x86_64` build (API 24) | OK: bridge, dynarmic (x64 backend), tests and `elfinfo` compile and link |
 | NDK r29, `arm64-v8a` build (API 24) | OK: same targets with the dynarmic **arm64** backend compile and link; binaries verified AArch64 |
-| arm64 JIT smoke test on the phone (M0 guests, ARM + Thumb; plus the M1 loader suite) | **NOT RUN**: `adb devices` lists no device and USB shows none attached |
+| arm64 JIT smoke test on the phone (SM-S942B, Android 17, arm64-v8a): `m0_hello_arm`, `m0_hello_thumb`, `m1_loader` | **PASSED** (all exit 0; `scripts/device_smoke.sh`). The dynarmic arm64 backend runs ARM and Thumb guests, relocations, constructors and TLS correctly |
 | x86_64 on Android (emulator/Waydroid) | not run (an AVD exists but was not started; not requested) |
 
-To run it once the phone is connected (USB debugging on, prompt accepted):
-`scripts/device_smoke.sh <path-to>/build-arm64-v8a` (see `docs/building.md`). It prints per-test exit codes and the failing output.
-Until it passes, the dynarmic arm64 backend remains unverified at runtime (risk #1).
+First device run: `m1_loader` failed one check, the guest library's import set. Cause: the NDK clang compiles
+initial-exec TLS with a call to `__aeabi_read_tp`, the desktop clang reads TPIDRURO (`mrc`), so the NDK-built guest had one
+more import. The loader was right (it reported the real import list); every functional check had passed. Fix, without
+loosening the check: the test now prints expected/obtained/difference for set mismatches, the main guest libs pin
+`-mtp=cp15` (identical import set with any compiler), and a new `libm1_softtp.so` (`-mtp=soft`) is checked against its exact
+expected set including `__aeabi_read_tp`, so that shim is exercised for real. Re-run on the device: all pass.
+(The `[bridge] unimplemented import 'unimpl_import'` line in the M0 output is expected: that test triggers it on purpose.)
+
+Still not done: x86_64-on-Android (emulator/Waydroid) run; performance/thermal numbers (M4).
 
 Notes from the gate:
 - The NDK lives in tmpfs scratch space (`/home` still has ~2 GB free), so it disappears on reboot; builds were done there.

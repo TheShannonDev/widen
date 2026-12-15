@@ -31,13 +31,16 @@ set(GUEST_DIR ${GUEST_OUT} PARENT_SCOPE)
 # ---- M1: shared objects (ET_DYN) exercising the loader --------------------------------------
 set(M1_SO ${GUEST_OUT}/libm1.so)
 set(M1_SRC ${CMAKE_CURRENT_SOURCE_DIR}/m1)
+# -mtp=cp15 is pinned: the default differs between compilers (the NDK clang calls __aeabi_read_tp,
+# the desktop clang reads TPIDRURO directly), which would change the library's import set.
 set(M1_CC ${CLANG} --target=armv7a-linux-gnueabi -mfloat-abi=softfp -mfpu=vfpv3-d16 -O2 -fPIC
     -ffreestanding -fno-builtin -fno-stack-protector)
 add_custom_command(
   OUTPUT ${M1_SO}
   COMMAND ${M1_CC} -marm   -c ${M1_SRC}/core.c  -o ${GUEST_OUT}/m1_core.o
   COMMAND ${M1_CC} -mthumb -c ${M1_SRC}/thumb.c -o ${GUEST_OUT}/m1_thumb.o
-  COMMAND ${M1_CC} -marm   -c ${M1_SRC}/tls.c   -o ${GUEST_OUT}/m1_tls.o
+  COMMAND ${M1_CC} -mtp=cp15 -marm -c ${M1_SRC}/tls.c -o ${GUEST_OUT}/m1_tls.o
+  COMMAND ${M1_CC} -mtp=soft -marm -c ${M1_SRC}/tls.c -o ${GUEST_OUT}/m1_tls_soft.o
   COMMAND ${CLANG} --target=armv7a-linux-gnueabi -fuse-ld=lld -nostdlib -shared
           -Wl,-soname,libm1.so -Wl,--hash-style=sysv -Wl,--build-id=none
           ${GUEST_OUT}/m1_core.o ${GUEST_OUT}/m1_thumb.o ${GUEST_OUT}/m1_tls.o -o ${M1_SO}
@@ -52,4 +55,13 @@ add_custom_command(
           ${GUEST_OUT}/m1_core.o ${GUEST_OUT}/m1_thumb.o ${GUEST_OUT}/m1_tls.o -o ${M1_SO_GNU}
   DEPENDS ${M1_SO}
   VERBATIM)
-add_custom_target(guest_m1 ALL DEPENDS ${M1_SO} ${M1_SO_GNU})
+# Same library with software thread-pointer reads: imports __aeabi_read_tp, exercising that shim.
+set(M1_SO_SOFT ${GUEST_OUT}/libm1_softtp.so)
+add_custom_command(
+  OUTPUT ${M1_SO_SOFT}
+  COMMAND ${CLANG} --target=armv7a-linux-gnueabi -fuse-ld=lld -nostdlib -shared
+          -Wl,-soname,libm1.so -Wl,--hash-style=sysv -Wl,--build-id=none
+          ${GUEST_OUT}/m1_core.o ${GUEST_OUT}/m1_thumb.o ${GUEST_OUT}/m1_tls_soft.o -o ${M1_SO_SOFT}
+  DEPENDS ${M1_SO}
+  VERBATIM)
+add_custom_target(guest_m1 ALL DEPENDS ${M1_SO} ${M1_SO_GNU} ${M1_SO_SOFT})
