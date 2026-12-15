@@ -56,6 +56,19 @@ void GuestMemory::unmap(uint32_t addr, uint32_t size) {
   regions_.erase(it);
 }
 
+uint32_t GuestMemory::find_free(uint32_t size, uint32_t hint) const {
+  std::lock_guard<std::mutex> lk(mu_);
+  uint64_t len = (static_cast<uint64_t>(size) + kPageSize - 1) & ~uint64_t(kPageSize - 1);
+  uint64_t cand = (static_cast<uint64_t>(hint) + kPageSize - 1) & ~uint64_t(kPageSize - 1);
+  for (auto& [s, l] : regions_) {
+    if (s + l <= cand) continue;
+    if (cand + len <= s) break;
+    cand = (static_cast<uint64_t>(s) + l + kPageSize - 1) & ~uint64_t(kPageSize - 1);
+  }
+  if (cand + len > kWindowSize - kPageSize) return 0;
+  return static_cast<uint32_t>(cand);
+}
+
 bool GuestMemory::covered_locked(uint32_t addr, uint64_t len) const {
   uint64_t cur = addr, end = cur + len;
   while (cur < end) {

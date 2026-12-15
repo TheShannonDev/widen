@@ -23,3 +23,6 @@ include(CTest)
 if(BUILD_TESTING)
   add_subdirectory(tests)
 endif()
+
+add_executable(elfinfo tools/elfinfo.cpp)
+target_link_libraries(elfinfo PRIVATE bridge)

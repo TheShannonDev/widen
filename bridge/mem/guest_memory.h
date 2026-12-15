@@ -27,6 +27,9 @@ class GuestMemory {
   // Commit [addr, addr+size) (page-rounded) with the given protection. addr must be page aligned.
   // The memory is zero-filled. Returns false if the range overlaps an existing mapping.
   bool map(uint32_t addr, uint32_t size, int prot);
+  // Finds a free, page-aligned range of `size` bytes at or above `hint` (below the 4 GiB top).
+  // Returns 0 on failure. Does not reserve it; call map() right after.
+  uint32_t find_free(uint32_t size, uint32_t hint = 0x10000) const;
   bool protect(uint32_t addr, uint32_t size, int prot);
   void unmap(uint32_t addr, uint32_t size);
 

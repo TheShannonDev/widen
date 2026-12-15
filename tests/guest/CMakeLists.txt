@@ -27,3 +27,29 @@ foreach(mode arm thumb)
 endforeach()
 add_custom_target(guest_libs ALL DEPENDS ${GUEST_ARTIFACTS})
 set(GUEST_DIR ${GUEST_OUT} PARENT_SCOPE)
+
+# ---- M1: shared objects (ET_DYN) exercising the loader --------------------------------------
+set(M1_SO ${GUEST_OUT}/libm1.so)
+set(M1_SRC ${CMAKE_CURRENT_SOURCE_DIR}/m1)
+set(M1_CC ${CLANG} --target=armv7a-linux-gnueabi -mfloat-abi=softfp -mfpu=vfpv3-d16 -O2 -fPIC
+    -ffreestanding -fno-builtin -fno-stack-protector)
+add_custom_command(
+  OUTPUT ${M1_SO}
+  COMMAND ${M1_CC} -marm   -c ${M1_SRC}/core.c  -o ${GUEST_OUT}/m1_core.o
+  COMMAND ${M1_CC} -mthumb -c ${M1_SRC}/thumb.c -o ${GUEST_OUT}/m1_thumb.o
+  COMMAND ${M1_CC} -marm   -c ${M1_SRC}/tls.c   -o ${GUEST_OUT}/m1_tls.o
+  COMMAND ${CLANG} --target=armv7a-linux-gnueabi -fuse-ld=lld -nostdlib -shared
+          -Wl,-soname,libm1.so -Wl,--hash-style=sysv -Wl,--build-id=none
+          ${GUEST_OUT}/m1_core.o ${GUEST_OUT}/m1_thumb.o ${GUEST_OUT}/m1_tls.o -o ${M1_SO}
+  DEPENDS ${M1_SRC}/core.c ${M1_SRC}/thumb.c ${M1_SRC}/tls.c
+  VERBATIM)
+# Same code, GNU hash table: exercises the other symbol-count path.
+set(M1_SO_GNU ${GUEST_OUT}/libm1_gnuhash.so)
+add_custom_command(
+  OUTPUT ${M1_SO_GNU}
+  COMMAND ${CLANG} --target=armv7a-linux-gnueabi -fuse-ld=lld -nostdlib -shared
+          -Wl,-soname,libm1.so -Wl,--hash-style=gnu -Wl,--build-id=none
+          ${GUEST_OUT}/m1_core.o ${GUEST_OUT}/m1_thumb.o ${GUEST_OUT}/m1_tls.o -o ${M1_SO_GNU}
+  DEPENDS ${M1_SO}
+  VERBATIM)
+add_custom_target(guest_m1 ALL DEPENDS ${M1_SO} ${M1_SO_GNU})

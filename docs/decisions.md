@@ -40,3 +40,27 @@ Maintainer frees disk space and installs boost-devel.
 
 ## D7. Git identity
 Repo-local identity stays TheShannonDev (noreply email). No push without explicit confirmation.
+
+## D8. ELF loader (M1)
+- `ElfFile` parses (no side effects); `ElfImage::load` maps and relocates. Both live in `bridge/elf/`.
+- Supported: ET_DYN ARMv7, PT_LOAD, REL (not RELA), DT_HASH or DT_GNU_HASH, DT_INIT/INIT_ARRAY/FINI/FINI_ARRAY,
+  relocations NONE, ABS32, REL32, GLOB_DAT, JUMP_SLOT, RELATIVE, TLS_DTPMOD32/DTPOFF32/TPOFF32.
+  Rejected with a clear error: RELA, Android packed relocs, RELR, TEXTREL, COPY, IRELATIVE.
+- Symbol binding: a symbol the library itself defines wins (like DT_SYMBOLIC); otherwise the `SymbolResolver`
+  decides. A weak import the resolver cannot provide becomes 0; a strong one fails the load, naming it.
+  Data imports (e.g. `__stack_chk_guard`, `__sF`, `_ctype_`) are provided by the resolver as guest addresses; function
+  imports resolve to trap stubs (D2).
+- Final page protections are the union of the segment flags per page. GNU_RELRO is not re-protected yet.
+- TLS: ARM variant I. Thread pointer = 8-byte TCB followed by every module's block; one `TlsRegistry` fixes the static
+  layout, `instantiate()` makes a per-thread copy. TPIDRURO (`mrc p15,0,r,c13,c0,3`) is served by a CP15 coprocessor in the
+  dynarmic backend; `__tls_get_addr` and `__aeabi_read_tp` are HLE shims. Only module-local TLS is supported (no TLS
+  symbols imported from other libraries); fine for single-library apps, revisit if a bundled lib needs it.
+- `GuestArena` is a bump allocator for loader-owned memory (thread blocks, data imports). It is NOT the guest `malloc` (M2).
+- Constructors are called with (argc, argv, envp) = (0, 0, 0), as bionic does.
+- Test gotcha: at -O2 clang's GlobalOpt evaluates simple static constructors at compile time and drops `init_array`,
+  so the test library's counter is `volatile`.
+
+## D9. Local-only checks against user-supplied APKs
+`tools/elfinfo app.apk!* --load` maps the main native library without executing guest code and lists imports with no shim.
+`tests/host/CMakeLists.txt` registers one `m1_local_*` test per APK found in `apk/` (git-ignored); CI has no `apk/`, so none run there.
+Repo files never name a vendor or app; per-app results stay in `local/` (git-ignored).

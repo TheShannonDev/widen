@@ -4,12 +4,34 @@
 #include "cpu/cpu_backend.h"
 #include "dynarmic/interface/A32/a32.h"
 #include "dynarmic/interface/A32/config.h"
+#include "dynarmic/interface/A32/coprocessor.h"
 #include "mem/guest_memory.h"
 
 namespace bridge {
 namespace {
 
 using Dynarmic::A32::Exception;
+using Dynarmic::A32::CoprocReg;
+
+// CP15 with only the thread-id registers: TPIDRURW (c13,c0,2) and TPIDRURO (c13,c0,3) read
+// the same per-CPU thread pointer. Everything else raises a coprocessor exception.
+class Cp15 final : public Dynarmic::A32::Coprocessor {
+ public:
+  uint32_t tp = 0;
+  std::optional<Callback> CompileInternalOperation(bool, unsigned, CoprocReg, CoprocReg, CoprocReg, unsigned) override { return std::nullopt; }
+  CallbackOrAccessOneWord CompileSendOneWord(bool two, unsigned opc1, CoprocReg crn, CoprocReg crm, unsigned opc2) override {
+    if (!two && opc1 == 0 && crn == CoprocReg::C13 && crm == CoprocReg::C0 && (opc2 == 2 || opc2 == 3)) return &tp;
+    return std::monostate{};
+  }
+  CallbackOrAccessTwoWords CompileSendTwoWords(bool, unsigned, CoprocReg) override { return std::monostate{}; }
+  CallbackOrAccessOneWord CompileGetOneWord(bool two, unsigned opc1, CoprocReg crn, CoprocReg crm, unsigned opc2) override {
+    if (!two && opc1 == 0 && crn == CoprocReg::C13 && crm == CoprocReg::C0 && (opc2 == 2 || opc2 == 3)) return &tp;
+    return std::monostate{};
+  }
+  CallbackOrAccessTwoWords CompileGetTwoWords(bool, unsigned, CoprocReg) override { return std::monostate{}; }
+  std::optional<Callback> CompileLoadWords(bool, bool, CoprocReg, std::optional<std::uint8_t>) override { return std::nullopt; }
+  std::optional<Callback> CompileStoreWords(bool, bool, CoprocReg, std::optional<std::uint8_t>) override { return std::nullopt; }
+};
 
 class DynarmicBackend final : public CpuBackend, private Dynarmic::A32::UserCallbacks {
  public:
@@ -20,6 +42,8 @@ class DynarmicBackend final : public CpuBackend, private Dynarmic::A32::UserCall
     cfg.always_little_endian = true;
     cfg.define_unpredictable_behaviour = true;
     cfg.code_cache_size = 64 * 1024 * 1024;
+    cp15_ = std::make_shared<Cp15>();
+    cfg.coprocessors[15] = cp15_;
     jit_ = std::make_unique<Dynarmic::A32::Jit>(cfg);
   }
 
@@ -27,6 +51,9 @@ class DynarmicBackend final : public CpuBackend, private Dynarmic::A32::UserCall
   void set_reg(int i, uint32_t v) override { jit_->Regs()[i] = v; }
   uint32_t cpsr() const override { return jit_->Cpsr(); }
   void set_cpsr(uint32_t v) override { jit_->SetCpsr(v); }
+
+  uint32_t thread_pointer() const override { return cp15_->tp; }
+  void set_thread_pointer(uint32_t tp) override { cp15_->tp = tp; }
 
   StopReason run() override {
     jit_->ClearHalt();
@@ -95,6 +122,7 @@ class DynarmicBackend final : public CpuBackend, private Dynarmic::A32::UserCall
   void AddTicks(std::uint64_t) override {}
   std::uint64_t GetTicksRemaining() override { return 1ull << 40; }
 
+  std::shared_ptr<Cp15> cp15_;
   std::unique_ptr<Dynarmic::A32::Jit> jit_;
   FaultInfo fault_;
   bool fault_set_ = false;

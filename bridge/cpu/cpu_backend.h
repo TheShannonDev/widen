@@ -57,6 +57,10 @@ class CpuBackend {
   // Must be called after the guest code in [addr, addr+len) was modified.
   virtual void invalidate_code(uint32_t addr, uint32_t len) = 0;
 
+  // Thread pointer (CP15 TPIDRURO, `mrc p15, 0, rX, c13, c0, 3`), used by TLS access sequences.
+  virtual uint32_t thread_pointer() const = 0;
+  virtual void set_thread_pointer(uint32_t tp) = 0;
+
   void set_svc_handler(SvcHandler h) { svc_handler_ = std::move(h); }
   void set_exit_stub(uint32_t addr) { exit_stub_ = addr; }
 
