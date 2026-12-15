@@ -20,9 +20,25 @@ GuestMemory::GuestMemory() {
                  MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
   if (p == MAP_FAILED) throw std::runtime_error("cannot reserve 4 GiB guest window");
   base_ = static_cast<uint8_t*>(p);
+  page_table_ = new uint8_t*[1u << 20]();
+}
+
+void GuestMemory::set_pages(uint32_t addr, uint64_t len, bool present) {
+  for (uint64_t a = addr; a < addr + len; a += kPageSize)
+    page_table_[a >> 12] = present ? base_ + a : nullptr;
+}
+
+bool GuestMemory::accessible(uint32_t addr, uint64_t len) const {
+  if (len == 0) return true;
+  uint64_t last = static_cast<uint64_t>(addr) + len - 1;
+  if (last >= kWindowSize) return false;
+  for (uint64_t pg = addr >> 12; pg <= (last >> 12); ++pg)
+    if (!page_table_[pg]) return false;
+  return true;
 }
 
 GuestMemory::~GuestMemory() {
+  delete[] page_table_;
   if (base_) munmap(base_, kWindowSize + 0x10000);
 }
 
@@ -37,6 +53,7 @@ bool GuestMemory::map(uint32_t addr, uint32_t size, int prot) {
                  MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED | MAP_NORESERVE, -1, 0);
   if (r == MAP_FAILED) return false;
   regions_[addr] = len;
+  set_pages(addr, len, (prot & (kProtRead | kProtWrite)) != 0);
   return true;
 }
 
@@ -44,7 +61,9 @@ bool GuestMemory::protect(uint32_t addr, uint32_t size, int prot) {
   uint64_t len = (static_cast<uint64_t>(size) + kPageSize - 1) & ~uint64_t(kPageSize - 1);
   std::lock_guard<std::mutex> lk(mu_);
   if (!covered_locked(addr, len)) return false;
-  return mprotect(base_ + addr, len, to_host_prot(prot)) == 0;
+  if (mprotect(base_ + addr, len, to_host_prot(prot)) != 0) return false;
+  set_pages(addr, len, (prot & (kProtRead | kProtWrite)) != 0);
+  return true;
 }
 
 void GuestMemory::unmap(uint32_t addr, uint32_t size) {
@@ -54,6 +73,7 @@ void GuestMemory::unmap(uint32_t addr, uint32_t size) {
   if (it == regions_.end() || it->second != len) return;  // only whole regions for now
   mmap(base_ + addr, len, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED | MAP_NORESERVE, -1, 0);
   regions_.erase(it);
+  set_pages(addr, len, false);
 }
 
 uint32_t GuestMemory::find_free(uint32_t size, uint32_t hint) const {

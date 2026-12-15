@@ -38,6 +38,12 @@ class GuestMemory {
 
   uint8_t* host(uint32_t addr) const { return base_ + addr; }
 
+  // Page table consumed by the CPU backend for inline guest memory access: one host pointer per
+  // 4 KiB page (nullptr = unmapped or PROT_NONE). Writes to read-only pages are not trapped.
+  uint8_t** page_table() { return page_table_; }
+  // Lock-free "is this range accessible" check on the page table (used by fallback callbacks).
+  bool accessible(uint32_t addr, uint64_t len) const;
+
   // Checked accessors (return false on unmapped ranges).
   bool read(uint32_t addr, void* dst, size_t len) const;
   bool write(uint32_t addr, const void* src, size_t len);
@@ -45,6 +51,8 @@ class GuestMemory {
 
  private:
   uint8_t* base_ = nullptr;
+  uint8_t** page_table_ = nullptr;  // 1 << 20 entries
+  void set_pages(uint32_t addr, uint64_t len, bool present);
   mutable std::mutex mu_;
   std::map<uint32_t, uint64_t> regions_;  // start -> length (page multiples, merged lazily)
   bool covered_locked(uint32_t addr, uint64_t len) const;
